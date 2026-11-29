@@ -4,27 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var saved = null;
+      try {
+        saved = localStorage.getItem('color-scheme');
+      } catch (err) {
+        saved = null;
+      }
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) {
+        meta.content = saved === 'light' || saved === 'dark' ? saved : 'light dark';
+      }
+    })();
+  </script>
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';">
   <title>Updating</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191918'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f7f6f3'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23fafafa'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: light dark;
-      --bg-light: #f7f6f3;
+      --bg-light: #fafafa;
       --bg-dark: #141413;
-      --text-light: #191918;
+      --text-light: #171717;
       --text-dark: #ecebe7;
-      --muted-light: #575652;
+      --muted-light: #595959;
       --muted-dark: #a3a19a;
-      --rule-light: #d6d4cd;
-      --rule-dark: #2f2e2b;
+      --border-light: #dedede;
+      --border-dark: #2f2e2b;
+      --hover-light: #f0f0f0;
+      --hover-dark: #1f1f1d;
 
       --bg: var(--bg-light);
       --text: var(--text-light);
       --muted: var(--muted-light);
-      --rule: var(--rule-light);
+      --border: var(--border-light);
+      --hover: var(--hover-light);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -32,8 +49,27 @@
         --bg: var(--bg-dark);
         --text: var(--text-dark);
         --muted: var(--muted-dark);
-        --rule: var(--rule-dark);
+        --border: var(--border-dark);
+        --hover: var(--hover-dark);
       }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --bg: var(--bg-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --border: var(--border-dark);
+      --hover: var(--hover-dark);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+      --bg: var(--bg-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --hover: var(--hover-light);
     }
 
     @supports (color: light-dark(white, black)) {
@@ -41,7 +77,8 @@
         --bg: light-dark(var(--bg-light), var(--bg-dark));
         --text: light-dark(var(--text-light), var(--text-dark));
         --muted: light-dark(var(--muted-light), var(--muted-dark));
-        --rule: light-dark(var(--rule-light), var(--rule-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --hover: light-dark(var(--hover-light), var(--hover-dark));
       }
     }
 
@@ -66,23 +103,85 @@
       min-height: 100vh;
       min-height: 100svh;
       display: grid;
-      place-items: center;
-      padding: clamp(1.5rem, 6vw, 3rem);
+      grid-template-rows: auto 1fr;
+      padding: clamp(1rem, 4vw, 2rem);
+    }
+
+    header {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .theme-toggle {
+      appearance: none;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 0.875rem;
+      font: inherit;
+      font-size: 0.875rem;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--hover);
+      color: var(--text);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .theme-toggle .to-light {
+      display: none;
+    }
+
+    .theme-toggle .to-dark {
+      display: inline;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .to-dark {
+        display: none;
+      }
+
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .to-light {
+        display: inline;
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .to-dark {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .to-light {
+      display: inline;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .to-dark {
+      display: inline;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .to-light {
+      display: none;
     }
 
     main {
+      place-self: center;
       width: min(100%, 40ch);
-    }
-
-    .rule {
-      width: 1.75rem;
-      height: 1px;
-      background-color: var(--rule);
-      margin-bottom: 1.25rem;
+      padding-bottom: 2.75rem;
     }
 
     h1 {
-      margin: 0 0 0.75rem;
+      margin: 0 0 0.625rem;
       font-size: clamp(1.375rem, 3.2vw, 1.625rem);
       font-weight: 600;
       line-height: 1.25;
@@ -94,7 +193,7 @@
     p {
       margin: 0;
       font-size: 1rem;
-      line-height: 1.65;
+      line-height: 1.6;
       color: var(--muted);
       overflow-wrap: break-word;
       word-break: normal;
@@ -102,10 +201,56 @@
   </style>
 </head>
 <body>
+  <header>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="to-dark">Dark</span>
+      <span class="to-light">Light</span>
+    </button>
+  </header>
   <main>
-    <div class="rule" aria-hidden="true"></div>
-    <h1>Updating this site.</h1>
-    <p>Busy with other things right now, so this is down for a bit. I’ll put the new version up soon.</p>
+    <h1>Updating</h1>
+    <p>Busy right now, will update this soon.</p>
   </main>
+  <script>
+    (function () {
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var button = document.getElementById('themeToggle');
+      if (!meta || !button) return;
+
+      function getSystemScheme() {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function getActiveScheme() {
+        if (meta.content === 'dark' || meta.content === 'light') return meta.content;
+        return getSystemScheme();
+      }
+
+      button.addEventListener('click', function () {
+        var next = getActiveScheme() === 'dark' ? 'light' : 'dark';
+        var sys = getSystemScheme();
+        if (next === sys) {
+          meta.content = 'light dark';
+          try {
+            localStorage.removeItem('color-scheme');
+          } catch (err) {
+            meta.content = 'light dark';
+          }
+        } else {
+          meta.content = next;
+          try {
+            localStorage.setItem('color-scheme', next);
+          } catch (err) {
+            meta.content = next;
+          }
+        }
+      });
+
+      window.addEventListener('storage', function (event) {
+        if (event.key !== 'color-scheme') return;
+        meta.content = event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : 'light dark';
+      });
+    })();
+  </script>
 </body>
 </html>
